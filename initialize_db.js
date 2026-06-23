@@ -4,7 +4,7 @@ import { Client } from "pg";
 // also change host and port if you want
 const client = await new Client({
     user: "postgres",
-    password: "0302",
+    password: "your password",
     host: "127.0.0.1",
     post: 5432,
     database: "postgres",
