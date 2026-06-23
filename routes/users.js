@@ -2,6 +2,8 @@ import express from "express";
 import {v4 as uuidv4} from "uuid";
 import { Client } from "pg";
 
+//enter your name, password and database, you can last
+//other things as they are, or change if you want
 const client = await new Client({
   user: "postgres",
   password: "0302",
@@ -14,7 +16,7 @@ await client.connect();
 const router = express.Router();
 
 router.get("/", async (req, res) => {
-  const result = await client.query("SELECT * FROM users;");
+  const result = await client.query("SELECT * FROM users ORDER BY id ASC;");
   await res.send(result.rows);
 })
 
