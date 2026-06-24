@@ -1,19 +1,17 @@
 import express from "express";
 import {v4 as uuidv4} from "uuid";
-import { Client } from "pg";
+import client from "../database.js";
 
-//enter your name, password and database, you can last
-//other things as they are, or change if you want
-const client = await new Client({
-  user: "postgres",
-  password: "your password",
-  host: "127.0.0.1",
-  port: 5432,
-  database: "postgres",
-});
-
-await client.connect();
 const router = express.Router();
+
+//function for replacing some symbols
+function replaceAt(str, index, newSymbol) {
+    // If the index is out of bounds, return the original string
+    if (index < 0 || index >= str.length) {
+        return str; 
+    }
+    return str.slice(0, index) + newSymbol + str.slice(index + 1);
+}
 
 router.get("/", async (req, res) => {
   const result = await client.query("SELECT * FROM users ORDER BY id ASC;");
@@ -22,14 +20,26 @@ router.get("/", async (req, res) => {
 
 router.post("/", async (req, res) => {
   const {name, last_name, age} = req.body;
-  await client.query(`INSERT INTO users (name, last_name, age) VALUES ('${name}','${last_name}',${age})`);
-  res.send(`User ${name} has been successfully added to the database!`);
+  try {
+    await client.query(`INSERT INTO users (name, last_name, age) VALUES
+    ('${name}','${last_name}',${age})`);
+
+    res.send(`User ${name} has been successfully added to the database`);
+  } catch (error) {
+    console.log(error);
+    res.status(500).send("An error occurred while saving the user");
+  }
 })
 
 router.delete("/:id", async (req, res) => {
   const { id } = req.params;
-  await client.query(`DELETE FROM users VALUE WHERE id = ${id}`);
-  res.send(`User with id ${id} has been successfully deleted!`);
+  try {
+    await client.query(`DELETE FROM users VALUE WHERE id = ${id};`);
+    res.send(`User with id ${id} has been successfully deleted`);
+  } catch (error) {
+    console.log(error);
+    res.status(500).send(`An error occured while trying to delete user with id ${id}`);
+  }
 })
 
 router.get("/:id", async (req, res) => {
@@ -42,11 +52,22 @@ router.patch("/:id", async (req, res) => {
   const {id} = req.params;
   const {name, last_name, age} = req.body;
 
-  if (name) await client.query(`UPDATE users SET name = '${name}' WHERE id = ${id};`);
-  if (last_name) await client.query(`UPDATE users SET last_name = '${last_name}' WHERE id = ${id};`);
-  if (age) await client.query(`UPDATE users SET age = '${age}' WHERE id = ${id};`);
+  let requestString = "UPDATE users SET ";
 
-  res.send(`User with id ${id} has been successfully updated!`);
+  if (name) requestString += `name = '${name}',`;
+  if (last_name) requestString += `last_name = '${last_name}',`;
+  if (age) requestString += `age = ${age},`;
+  let lastComma = requestString.lastIndexOf(",");
+  requestString += ` WHERE id = ${id};`;
+  let query = replaceAt(requestString, lastComma, "");
+  
+  try{
+    await client.query(query);
+    res.send(`User with id ${id} has been successfully updated`);
+  } catch (error) {
+    console.log(error);
+    res.status(500).send(`An error occured while trying to update user with id ${id}`);
+  }
 })
 
 export default router;
