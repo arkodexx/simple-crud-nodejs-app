@@ -15,6 +15,5 @@ await client.query(`CREATE TABLE products (
     SKU            int);
 `);
 
-
 await client.end();
-console.log("Table users has been successfully created!");
+console.log("Table users and products has been successfully created!");

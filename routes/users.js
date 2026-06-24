@@ -49,7 +49,12 @@ router.get("/:id", async (req, res) => {
 })
 
 router.patch("/:id", async (req, res) => {
-  const {id} = req.params;
+  let {id} = req.params;
+  id = number(id);
+  let infoAboutUser = await client.query(`SELECT * FROM users WHERE id = ${id};`);
+  if (infoAboutUser.rows.length === 0) {
+    return res.status(404).send("No such user in database!");
+  }
   const {name, last_name, age} = req.body;
 
   let requestString = "UPDATE users SET ";

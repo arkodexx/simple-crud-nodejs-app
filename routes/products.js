@@ -41,8 +41,8 @@ router.post("/", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   const { id } = req.params;
   try {
-    await client.query(`DELETE FROM users VALUE WHERE id = ${id}`);
-    res.send(`User with id ${id} has been successfully deleted`);
+    await client.query(`DELETE FROM products VALUE WHERE id = ${id}`);
+    res.send(`Product with id ${id} has been successfully deleted`);
   } catch (error) {
     console.log(error);
     res.status(500).send(`An error occured while trying to delete product with id ${id}`);
@@ -50,7 +50,12 @@ router.delete("/:id", async (req, res) => {
 })
 
 router.patch("/:id", async (req, res) => {
-  const { id } = req.params;
+  let { id } = req.params;
+  id = Number(id);
+  let infoAboutProduct = await client.query(`SELECT * FROM products WHERE id = ${id};`);
+  if (infoAboutProduct.rows == "") {
+    return res.status(404).send("No such product in database!");
+  }
   const { product_name, description, price, SKU } = req.body;
 
   let requestString = "UPDATE products SET ";
